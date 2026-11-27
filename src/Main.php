@@ -33,74 +33,89 @@ use pocketmine\command\CommandSender;
 use pocketmine\event\block\BlockGrowEvent;
 use pocketmine\event\Listener;
 use pocketmine\network\mcpe\protocol\SpawnParticleEffectPacket;
+use pocketmine\network\mcpe\protocol\types\DimensionIds;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\SingletonTrait;
 use pocketmine\utils\TextFormat;
 
+use function file_exists;
+use function file_get_contents;
+use function file_put_contents;
+use function is_dir;
+use function json_decode;
+use function json_encode;
+use function mkdir;
+
+use const JSON_PRETTY_PRINT;
+use const JSON_UNESCAPED_UNICODE;
+
 final class Main extends PluginBase implements Listener{
     use SingletonTrait;
 
-    /**
-     * @var true[]
-     * @var array<string, true>|null (string) xuid => true, List of grow particle disable
-     */
-    private ?array $disablePlayers = null;
+    public const PARTICLE_NAME = "minecraft:crop_growth_emitter";
+
+    private ViewerSettings $settings;
+
+    /** Whether the data file exists but could not be read, so the saved data must not be overwritten */
+    private bool $loadFailed = false;
 
     protected function onLoad() : void{
         self::$instance = $this;
     }
 
     protected function onEnable() : void{
+        $this->settings = new ViewerSettings();
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
 
         $dataFolder = $this->getDataFolder();
-        if(!file_exists($dataFolder)){
-            mkdir($dataFolder);
+        if(!is_dir($dataFolder)){
+            @mkdir($dataFolder);
         }
 
         $dataFile = $dataFolder . "disable_players.json";
-        if(!file_exists($dataFile))
+        if(!file_exists($dataFile)){
             return;
+        }
 
         $contents = file_get_contents($dataFile);
-        if($contents !== false){
-            $json = json_decode($contents, true);
-            if(!is_array($json)){
-                $this->getLogger()->error("Failed to read data file ($dataFile)");
-                return;
-            }
-
-            $this->disablePlayers = array_fill_keys($json, true);
+        $json = $contents === false ? null : json_decode($contents, true);
+        $settings = ViewerSettings::fromJson($json);
+        if($settings === null){
+            $this->loadFailed = true;
+            $this->getLogger()->error("Failed to read data file ($dataFile)");
+            return;
         }
+        $this->settings = $settings;
     }
 
     protected function onDisable() : void{
-        if($this->disablePlayers === null){
-            return; //To avoid data initialization that occurs when a load fails
+        if($this->loadFailed){
+            return; //To avoid overwriting the data file that could not be read
         }
         $dataFolder = $this->getDataFolder();
-        if(!file_exists($dataFolder)){
-            mkdir($dataFolder);
+        if(!is_dir($dataFolder)){
+            @mkdir($dataFolder);
         }
 
         $dataFile = $dataFolder . "disable_players.json";
-        $ret = file_put_contents($dataFile, json_encode(array_keys($this->disablePlayers), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $ret = file_put_contents($dataFile, json_encode($this->settings->toList(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         if($ret === false){
             $this->getLogger()->error("Failed to save data file ($dataFile)");
-        }else{
-            $this->disablePlayers = [];
         }
     }
 
     /** @priority MONITOR */
     public function onBlockGrow(BlockGrowEvent $event) : void{
-        $block = $event->getBlock();
-        $pos = $block->getPosition();
+        $pos = $event->getBlock()->getPosition();
 
-        $pk = new SpawnParticleEffectPacket();
-        $pk->position = $pos->add(0.5, 0, 0.5);
-        $pk->particleName = "minecraft:crop_growth_emitter";
+        $pk = SpawnParticleEffectPacket::create(
+            DimensionIds::OVERWORLD,
+            -1,
+            $pos->add(0.5, 0, 0.5),
+            self::PARTICLE_NAME,
+            null
+        );
 
         foreach($pos->getWorld()->getViewersForPosition($pos) as $player){
             if($this->isViewer($player)){
@@ -127,14 +142,14 @@ final class Main extends PluginBase implements Listener{
     }
 
     public function isViewer(Player $player) : bool{
-        return !isset($this->disablePlayers[$player->getXuid()]);
+        return !$this->settings->isDisabled(ViewerSettings::keyOf($player->getXuid(), $player->getName()));
     }
 
     public function disableParticle(Player $player) : void{
-        $this->disablePlayers[$player->getXuid()] = true;
+        $this->settings->disable(ViewerSettings::keyOf($player->getXuid(), $player->getName()));
     }
 
     public function enableParticle(Player $player) : void{
-        unset($this->disablePlayers[$player->getXuid()]);
+        $this->settings->enable(ViewerSettings::keyOf($player->getXuid(), $player->getName()));
     }
 }
