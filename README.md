@@ -57,7 +57,15 @@
 
 | Command         | Description                                      | Permission         |
 |-----------------|--------------------------------------------------|--------------------|
-| `/growparticle` | Toggle the grow particle for yourself (in-game only) | `growparticle.cmd` (default: everyone) |
+| `/growparticle [on\|off]` | Turn the grow particle on or off for yourself; toggles when `on` / `off` is omitted (in-game only) | `growparticle.cmd` (default: everyone) |
+
+The command is autocompleted in the Bedrock client. Toggling shows the new state on the action bar and plays a click
+sound to you.
+
+## Languages
+
+Messages and the command description are shown in each player's own language: English (`eng`) and Korean (`kor`).
+Other languages fall back to English. Add a language by adding `resources/locale/<code>.ini`.
 
 ## Data
 
