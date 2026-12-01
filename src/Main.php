@@ -28,7 +28,16 @@ declare(strict_types=1);
 
 namespace kim\present\growparticle;
 
-use pocketmine\command\Command;
+use kim\present\lib\command\BaseCommand;
+use kim\present\lib\command\completion\CompletionRegistry;
+use kim\present\lib\command\config\CommandConfigData;
+use kim\present\lib\command\constraint\InGameConstraint;
+use kim\present\lib\command\enum\Enum;
+use kim\present\lib\command\overload\Overload;
+use kim\present\lib\command\parameter\defaults\EnumParameter;
+use kim\present\lib\command\translator\ClosureMessageTranslator;
+use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use kim\present\utils\playsound\FeedbackSounds;
 use pocketmine\command\CommandSender;
 use pocketmine\event\block\BlockGrowEvent;
 use pocketmine\event\Listener;
@@ -37,11 +46,11 @@ use pocketmine\network\mcpe\protocol\types\DimensionIds;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\SingletonTrait;
-use pocketmine\utils\TextFormat;
 
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
+use function is_bool;
 use function is_dir;
 use function json_decode;
 use function json_encode;
@@ -51,6 +60,7 @@ use const JSON_PRETTY_PRINT;
 use const JSON_UNESCAPED_UNICODE;
 
 final class Main extends PluginBase implements Listener{
+    use MultilingualPluginTrait;
     use SingletonTrait;
 
     public const PARTICLE_NAME = "minecraft:crop_growth_emitter";
@@ -67,6 +77,7 @@ final class Main extends PluginBase implements Listener{
     protected function onEnable() : void{
         $this->settings = new ViewerSettings();
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
+        $this->registerCommand();
 
         $dataFolder = $this->getDataFolder();
         if(!is_dir($dataFolder)){
@@ -124,21 +135,44 @@ final class Main extends PluginBase implements Listener{
         }
     }
 
-    /** @param string[] $args */
-    public function onCommand(CommandSender $sender, Command $command, string $label, array $args) : bool{
-        if(!$sender instanceof Player){
-            $sender->sendMessage(TextFormat::RED . "It can only be used in-game");
-            return true;
-        }
+    private function registerCommand() : void{
+        CompletionRegistry::getInstance()->activate($this);
 
-        if($this->isViewer($sender)){
-            $this->disableParticle($sender);
-            $sender->sendMessage(TextFormat::AQUA . "[GrowParticle] Disable grow particle");
+        $command = new BaseCommand(
+            "growparticle",
+            $this,
+            new CommandConfigData("growparticle", ["name" => "growparticle", "permission" => true]),
+            new ClosureMessageTranslator(function(string $id, array $params, ?CommandSender $sender) : ?string{
+                $translated = $this->translate($id, $params, $sender);
+                return $translated === $id ? null : $translated; //null falls back to the default message of libcommand
+            })
+        );
+        $command->addConstraint(new InGameConstraint());
+
+        // /growparticle [on|off] : toggles when the state is omitted
+        $command->addOverload((new Overload($command))
+            ->addParameter(new EnumParameter("state", true, new Enum("on|off", ["on" => true, "off" => false])))
+            ->setHandler(function(CommandSender $sender, array $args) : bool{
+                if($sender instanceof Player){
+                    $state = $args["state"] ?? null;
+                    $this->setViewer($sender, is_bool($state) ? $state : !$this->isViewer($sender));
+                }
+                return true;
+            })
+        );
+
+        $this->getServer()->getCommandMap()->register($this->getName(), $command);
+    }
+
+    /** Sets whether the player sees the particle, and tells the player on the action bar */
+    private function setViewer(Player $player, bool $enable) : void{
+        if($enable){
+            $this->enableParticle($player);
         }else{
-            $this->enableParticle($sender);
-            $sender->sendMessage(TextFormat::AQUA . "[GrowParticle] Enable grow particle");
+            $this->disableParticle($player);
         }
-        return true;
+        $player->sendActionBarMessage($this->translate($enable ? "growparticle.enabled" : "growparticle.disabled", [], $player));
+        ($enable ? FeedbackSounds::toggleOn() : FeedbackSounds::toggleOff())->send($player);
     }
 
     public function isViewer(Player $player) : bool{
