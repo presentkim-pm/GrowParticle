@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 (2026-12-02)
+
+### ✨ Features
+- Each player can turn the feedback sounds on or off and set their volume with `/feedbacksound [on|off|volume <0~1>]`
+  (registered once even when several plugins provide it). The toggle sound of `/growparticle` follows this setting.
+
+### 🔄 Changes
+- Requires [presentkim/play-sound-utils](https://github.com/presentkim-pm/play-sound-utils) `^4.2`.
+
 ## 2.1.0 (2026-12-01)
 
 ### ✨ Features
