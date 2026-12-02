@@ -2,7 +2,7 @@
 name: GrowParticle
 main: kim\present\growparticle\Main
 src-namespace-prefix: kim\present\growparticle
-version: 2.1.0
+version: 2.2.0
 api: [ 5.51.0 ]
 author: PresentKim
 description: Show particles as blocks grow
