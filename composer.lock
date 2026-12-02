@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6da682b5aa44c3ca066d81c1df7e357a",
+    "content-hash": "a7399401829eefde92678f3b897b80a2",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -1040,16 +1040,16 @@
         },
         {
             "name": "presentkim/play-sound-utils",
-            "version": "4.1.0",
+            "version": "4.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/presentkim-pm/play-sound-utils.git",
-                "reference": "66d7406e770d093d6ba6bbf45c74b7d0656cfd5c"
+                "reference": "7dceceddc4c22a562666590a484e0abebede6ea0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/play-sound-utils/zipball/66d7406e770d093d6ba6bbf45c74b7d0656cfd5c",
-                "reference": "66d7406e770d093d6ba6bbf45c74b7d0656cfd5c",
+                "url": "https://api.github.com/repos/presentkim-pm/play-sound-utils/zipball/7dceceddc4c22a562666590a484e0abebede6ea0",
+                "reference": "7dceceddc4c22a562666590a484e0abebede6ea0",
                 "shasum": ""
             },
             "require": {
@@ -1058,6 +1058,9 @@
             },
             "require-dev": {
                 "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^12.0"
             },
             "bin": [
@@ -1076,9 +1079,9 @@
             "description": "Play any vanilla or custom sound to players in one line for axolotl-pm/PocketMine-MP",
             "support": {
                 "issues": "https://github.com/presentkim-pm/play-sound-utils/issues",
-                "source": "https://github.com/presentkim-pm/play-sound-utils/tree/4.1.0"
+                "source": "https://github.com/presentkim-pm/play-sound-utils/tree/4.2.0"
             },
-            "time": "2026-12-01T20:55:01+00:00"
+            "time": "2026-12-02T02:56:50+00:00"
         },
         {
             "name": "ramsey/collection",
