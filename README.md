@@ -58,9 +58,10 @@
 | Command         | Description                                      | Permission         |
 |-----------------|--------------------------------------------------|--------------------|
 | `/growparticle [on\|off]` | Turn the grow particle on or off for yourself; toggles when `on` / `off` is omitted (in-game only) | `growparticle.cmd` (default: everyone) |
+| `/feedbacksound [on\|off\|volume <0~1>]` | Turn the feedback sounds of plugins on or off for yourself, or set their volume (shared by every plugin that uses play-sound-utils; registered once) | |
 
 The command is autocompleted in the Bedrock client. Toggling shows the new state on the action bar and plays a click
-sound to you.
+sound to you. The sound follows your `/feedbacksound` setting (on/off and volume).
 
 ## Languages
 
